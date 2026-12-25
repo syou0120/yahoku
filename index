@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ヤフオク出品HTMLジェネレーター</title>
+  <style>
+    body { font-family: "Hiragino Kaku Gothic ProN", "Meiryo", sans-serif; background: #f4f6f9; color: #333; margin: 0; padding: 20px; }
+    .container { max-width: 1100px; margin: 0 auto; display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+    @media (max-width: 800px) { .container { grid-template-columns: 1fr; } }
+    .card { background: #fff; padding: 20px; border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+    h1 { text-align: center; font-size: 1.5rem; margin-bottom: 20px; color: #1a202c; }
+    h2 { font-size: 1.1rem; margin-top: 0; border-bottom: 2px solid #ffcc00; padding-bottom: 6px; }
+    label { display: block; font-size: 0.9rem; font-weight: bold; margin-top: 12px; margin-bottom: 4px; }
+    input[type="text"], textarea, select { width: 100%; padding: 8px 10px; border: 1px solid #ccc; border-radius: 6px; box-sizing: border-box; font-size: 0.95rem; }
+    textarea { resize: vertical; min-height: 70px; }
+    .checkbox-group { margin-top: 12px; background: #fff8e1; padding: 10px; border-radius: 6px; border: 1px solid #ffe082; }
+    .checkbox-group label { display: flex; align-items: center; gap: 8px; margin: 6px 0; font-weight: normal; cursor: pointer; }
+    .btn-area { display: flex; gap: 10px; margin-top: 16px; flex-wrap: wrap; }
+    button { flex: 1; padding: 10px 14px; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; font-size: 0.95rem; }
+    .btn-copy { background: #0070f3; color: #fff; }
+    .btn-save { background: #0f9d58; color: #fff; }
+    .btn-copy:hover { background: #005bb5; }
+    .btn-save:hover { background: #0b8043; }
+    .preview-box { border: 1px solid #ddd; padding: 15px; border-radius: 6px; background: #fff; min-height: 280px; }
+    #htmlOutput { font-family: monospace; font-size: 0.85rem; height: 180px; margin-top: 10px; background: #f8f9fa; }
+    .status { font-size: 0.85rem; margin-top: 8px; color: #0f9d58; font-weight: bold; min-height: 1.2em; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <h1>ヤフオク出品HTMLジェネレーター</h1>
+  <div class="container">
+    <!-- 左側：入力フォーム -->
+    <div class="card">
+      <h2>1. 出品内容を入力</h2>
+
+      <label for="category">カテゴリ</label>
+      <select id="category" onchange="toggleFields()">
+        <option value="ノートPC">パソコン（ノート）</option>
+        <option value="デスクトップPC">パソコン（デスクトップ）</option>
+        <option value="PS5ソフト">ゲームソフト（PS5）</option>
+        <option value="Switchソフト">ゲームソフト（Switch）</option>
+        <option value="その他">その他（フリー入力）</option>
+      </select>
+
+      <label for="title">商品名（見出しになります）</label>
+      <input type="text" id="title" placeholder="例：Lenovo ThinkPad X1 Carbon" oninput="updateOutput()">
+
+      <label for="price">価格メモ（スプレッドシート記録用・HTMLには出ません）</label>
+      <input type="text" id="price" placeholder="例：35000円" oninput="updateOutput()">
+
+      <!-- PC用項目 -->
+      <div id="pcFields">
+        <label for="pcMaker">メーカー / 型番</label>
+        <input type="text" id="pcMaker" placeholder="例：Lenovo / 20XW..." oninput="updateOutput()">
+        <label for="pcOs">OS</label>
+        <input type="text" id="pcOs" placeholder="例：Windows 11 Pro" oninput="updateOutput()">
+        <label for="pcCpu">CPU</label>
+        <input type="text" id="pcCpu" placeholder="例：Intel Core i7-1165G7" oninput="updateOutput()">
+        <label for="pcMemory">メモリ</label>
+        <input type="text" id="pcMemory" placeholder="例：16GB" oninput="updateOutput()">
+        <label for="pcStorage">SSD / HDD</label>
+        <input type="text" id="pcStorage" placeholder="例：SSD 512GB" oninput="updateOutput()">
+        <label for="pcScreen" id="screenLabel">画面サイズ / グラフィックなど</label>
+        <input type="text" id="pcScreen" placeholder="例：14インチ フルHD" oninput="updateOutput()">
+        <label for="pcAcc">付属品</label>
+        <input type="text" id="pcAcc" placeholder="例：ACアダプター" oninput="updateOutput()">
+      </div>
+
+      <!-- ゲームソフト用項目 -->
+      <div id="gameFields" class="hidden">
+        <label for="gameCondition">ケース・ディスク（ソフト）の状態</label>
+        <input type="text" id="gameCondition" placeholder="例：ディスクに目立つ傷なし、動作確認済み" oninput="updateOutput()">
+        <label for="gameCode">特典・ダウンロードコードの有無</label>
+        <input type="text" id="gameCode" placeholder="例：使用済み / なし" oninput="updateOutput()">
+        <label for="gameAcc">付属品</label>
+        <input type="text" id="gameAcc" placeholder="例：ケース、説明書（写真に写っているものが全て）" oninput="updateOutput()">
+      </div>
+
+      <!-- 共通フリー項目 -->
+      <label for="condition">状態・詳細コメント（改行OK）</label>
+      <textarea id="condition" placeholder="例：動作確認済みです。中古品のため使用に伴う細かなスレがあります。" oninput="updateOutput()"></textarea>
+
+      <!-- 注意事項 -->
+      <div class="checkbox-group">
+        <strong>注意事項（チェックした項目をHTMLに入れます）</strong>
+        <label><input type="checkbox" id="optNcnr" checked onchange="updateOutput()"> ノークレーム・ノーリターン（必須推奨）</label>
+        <label><input type="checkbox" id="optNoInvoice" onchange="updateOutput()"> 領収書の発行不可</label>
+        <label><input type="checkbox" id="optNoCombine" onchange="updateOutput()"> 同梱発送不可</label>
+      </div>
+    </div>
+
+    <!-- 右側：プレビュー＆出力 -->
+    <div class="card">
+      <h2>2. プレビュー＆出力</h2>
+      <div class="preview-box" id="preview"></div>
+
+      <label for="htmlOutput">ヤフオクに貼り付けるHTMLコード</label>
+      <textarea id="htmlOutput" readonly></textarea>
+
+      <div class="btn-area">
+        <button class="btn-copy" onclick="copyHtml()">HTMLをコピー</button>
+        <button class="btn-save" onclick="saveToSheet()">スプレッドシートに履歴保存</button>
+      </div>
+      <div class="status" id="statusMsg"></div>
+    </div>
+  </div>
+
+  <script>
+    // https://script.google.com/macros/s/AKfycbxUhhj1tJ2m_9qOFOmKl7UtnhBkqdOVZQZgvmGWBO69lkih5Sn8MSxAJBwrRPrsLZ5g/exec
+    const GAS_URL = "https://script.google.com/macros/s/AKfycbxUhhj1tJ2m_9qOFOmKl7UtnhBkqdOVZQZgvmGWBO69lkih5Sn8MSxAJBwrRPrsLZ5g/exec";
+
+    function toggleFields() {
+      const cat = document.getElementById("category").value;
+      const pcFields = document.getElementById("pcFields");
+      const gameFields = document.getElementById("gameFields");
+      const screenLabel = document.getElementById("screenLabel");
+
+      pcFields.classList.add("hidden");
+      gameFields.classList.add("hidden");
+
+      if (cat === "ノートPC" || cat === "デスクトップPC") {
+        pcFields.classList.remove("hidden");
+        screenLabel.textContent = cat === "ノートPC" ? "画面サイズ / バッテリー等" : "グラフィック / 光学ドライブ等";
+      } else if (cat === "PS5ソフト" || cat === "Switchソフト") {
+        gameFields.classList.remove("hidden");
+      }
+      updateOutput();
+    }
+
+    function esc(str) {
+      return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    }
+
+    function rowHtml(label, value) {
+      if (!value.trim()) return "";
+      return `<tr><th style="width:30%;background:#f0f4f8;padding:8px;border:1px solid #ccc;text-align:left;">${esc(label)}</th><td style="padding:8px;border:1px solid #ccc;">${esc(value).replace(/\n/g, "<br>")}</td></tr>`;
+    }
+
+    function generateHtml() {
+      const cat = document.getElementById("category").value;
+      const title = document.getElementById("title").value || "（商品名未入力）";
+      const condition = document.getElementById("condition").value;
+
+      let specRows = "";
+      if (cat === "ノートPC" || cat === "デスクトップPC") {
+        specRows += rowHtml("カテゴリ", cat);
+        specRows += rowHtml("メーカー / 型番", document.getElementById("pcMaker").value);
+        specRows += rowHtml("OS", document.getElementById("pcOs").value);
+        specRows += rowHtml("CPU", document.getElementById("pcCpu").value);
+        specRows += rowHtml("メモリ", document.getElementById("pcMemory").value);
+        specRows += rowHtml("SSD / HDD", document.getElementById("pcStorage").value);
+        const sLabel = cat === "ノートPC" ? "画面サイズ / その他" : "グラフィック / その他";
+        specRows += rowHtml(sLabel, document.getElementById("pcScreen").value);
+        specRows += rowHtml("付属品", document.getElementById("pcAcc").value);
+      } else if (cat === "PS5ソフト" || cat === "Switchソフト") {
+        specRows += rowHtml("機種", cat === "PS5ソフト" ? "PlayStation 5（PS5）" : "Nintendo Switch");
+        specRows += rowHtml("状態", document.getElementById("gameCondition").value);
+        specRows += rowHtml("特典コード等", document.getElementById("gameCode").value);
+        specRows += rowHtml("付属品", document.getElementById("gameAcc").value);
+      }
+
+      let noticeItems = "";
+      if (document.getElementById("optNcnr").checked) {
+        noticeItems += `<li>中古品（または個人出品）のため、<strong>ノークレーム・ノーリターン</strong>でお願いいたします。</li>`;
+      }
+      if (document.getElementById("optNoInvoice").checked) {
+        noticeItems += `<li>領収書の発行は行っておりません。</li>`;
+      }
+      if (document.getElementById("optNoCombine").checked) {
+        noticeItems += `<li>他商品との同梱発送は対応しておりません。</li>`;
+      }
+      noticeItems += `<li>写真に写っているものが全てとなります。状態をご確認のうえご入札ください。</li>`;
+
+      const tableSection = specRows
+        ? `<h3 style="font-size:15px;border-left:4px solid #ffcc00;padding-left:8px;margin:16px 0 8px;">商品情報・スペック</h3>
+<table style="width:100%;border-collapse:collapse;font-size:14px;">${specRows}</table>`
+        : "";
+
+      const commentSection = condition.trim()
+        ? `<h3 style="font-size:15px;border-left:4px solid #ffcc00;padding-left:8px;margin:16px 0 8px;">状態・コメント</h3>
+<div style="font-size:14px;line-height:1.6;padding:8px 4px;">${esc(condition).replace(/\n/g, "<br>")}</div>`
+        : "";
+
+      return `<div style="max-width:700px;margin:0 auto;font-family:sans-serif;color:#333;border:1px solid #ddd;border-radius:6px;overflow:hidden;">
+  <div style="background:#333;color:#fff;padding:12px 16px;font-size:17px;font-weight:bold;">${esc(title)}</div>
+  <div style="padding:16px;">
+    ${tableSection}
+    ${commentSection}
+    <h3 style="font-size:15px;border-left:4px solid #e53935;padding-left:8px;margin:16px 0 8px;">注意事項</h3>
+    <ul style="font-size:13px;line-height:1.7;padding-left:20px;margin:0;">
+      ${noticeItems}
+    </ul>
+  </div>
+</div>`;
+    }
+
+    function updateOutput() {
+      const html = generateHtml();
+      document.getElementById("preview").innerHTML = html;
+      document.getElementById("htmlOutput").value = html;
+    }
+
+    function copyHtml() {
+      const output = document.getElementById("htmlOutput");
+      output.select();
+      navigator.clipboard.writeText(output.value).then(() => {
+        showStatus("HTMLコードをコピーしました！");
+      });
+    }
+
+    function saveToSheet() {
+      if (!GAS_URL || GAS_URL.includes("ここにGAS")) {
+        showStatus("先にindex.html内のGAS_URLを設定してください", true);
+        return;
+      }
+      const payload = {
+        category: document.getElementById("category").value,
+        title: document.getElementById("title").value,
+        price: document.getElementById("price").value,
+        html: document.getElementById("htmlOutput").value
+      };
+      showStatus("スプレッドシートに送信中...");
+      fetch(GAS_URL, {
+        method: "POST",
+        mode: "no-cors",
+        headers: { "Content-Type": "text/plain" },
+        body: JSON.stringify(payload)
+      })
+      .then(() => {
+        showStatus("スプレッドシートに履歴を保存しました！");
+      })
+      .catch(() => {
+        showStatus("送信に失敗しました。URLを確認してください。", true);
+      });
+    }
+
+    function showStatus(msg, isError = false) {
+      const el = document.getElementById("statusMsg");
+      el.textContent = msg;
+      el.style.color = isError ? "#d93025" : "#0f9d58";
+    }
+
+    // 初期表示
+    toggleFields();
+  </script>
+</body>
+</html>

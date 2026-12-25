@@ -194,67 +194,64 @@
     }
 
     function rowHtml(label, value) {
-      if (!value || !value.trim()) return "";
-      return `<tr><th style="width:30%;background:#f0f4f8;padding:8px;border:1px solid #ccc;text-align:left;">${esc(label)}</th><td style="padding:8px;border:1px solid #ccc;">${esc(value).replace(/\n/g, "<br>")}</td></tr>`;
-    }
+  if (!value || !value.trim()) return "";
+  return `<b>${esc(label)}：</b>${esc(value).replace(/\n/g, " / ")}<br>`;
+}
 
-    function generateHtml() {
-      const cat = document.getElementById("category").value;
-      const title = document.getElementById("title").value || "（商品名未入力）";
-      const condition = document.getElementById("condition").value;
+function generateHtml() {
+  const cat = document.getElementById("category").value;
+  const title = document.getElementById("title").value || "（商品名未入力）";
+  const condition = document.getElementById("condition").value;
 
-      let specRows = "";
-      if (cat === "ノートPC" || cat === "デスクトップPC") {
-        specRows += rowHtml("カテゴリ", cat);
-        specRows += rowHtml("メーカー / 型番", document.getElementById("pcMaker").value);
-        specRows += rowHtml("OS", document.getElementById("pcOs").value);
-        specRows += rowHtml("CPU", document.getElementById("pcCpu").value);
-        specRows += rowHtml("メモリ", document.getElementById("pcMemory").value);
-        specRows += rowHtml("SSD / HDD", document.getElementById("pcStorage").value);
-        const sLabel = cat === "ノートPC" ? "画面サイズ / その他" : "グラフィック / その他";
-        specRows += rowHtml(sLabel, document.getElementById("pcScreen").value);
-        specRows += rowHtml("付属品", document.getElementById("pcAcc").value);
-      } else if (cat === "PS5ソフト" || cat === "Switchソフト") {
-        specRows += rowHtml("機種", cat === "PS5ソフト" ? "PlayStation 5（PS5）" : "Nintendo Switch");
-        specRows += rowHtml("状態", document.getElementById("gameCondition").value);
-        specRows += rowHtml("特典コード等", document.getElementById("gameCode").value);
-        specRows += rowHtml("付属品", document.getElementById("gameAcc").value);
-      }
+  let specText = "";
+  if (cat === "ノートPC" || cat === "デスクトップPC") {
+    specText += rowHtml("カテゴリ", cat);
+    specText += rowHtml("メーカー / 型番", document.getElementById("pcMaker").value);
+    specText += rowHtml("OS", document.getElementById("pcOs").value);
+    specText += rowHtml("CPU", document.getElementById("pcCpu").value);
+    specText += rowHtml("メモリ", document.getElementById("pcMemory").value);
+    specText += rowHtml("SSD / HDD", document.getElementById("pcStorage").value);
+    const sLabel = cat === "ノートPC" ? "画面サイズ / その他" : "グラフィック / その他";
+    specText += rowHtml(sLabel, document.getElementById("pcScreen").value);
+    specText += rowHtml("付属品", document.getElementById("pcAcc").value);
+  } else if (cat === "PS5ソフト" || cat === "Switchソフト") {
+    specText += rowHtml("機種", cat === "PS5ソフト" ? "PlayStation 5（PS5）" : "Nintendo Switch");
+    specText += rowHtml("状態", document.getElementById("gameCondition").value);
+    specText += rowHtml("特典コード等", document.getElementById("gameCode").value);
+    specText += rowHtml("付属品", document.getElementById("gameAcc").value);
+  }
 
-      let noticeItems = "";
-      if (document.getElementById("optNcnr").checked) {
-        noticeItems += `<li>中古品（または個人出品）のため、<strong>ノークレーム・ノーリターン</strong>でお願いいたします。</li>`;
-      }
-      if (document.getElementById("optNoInvoice").checked) {
-        noticeItems += `<li>領収書の発行は行っておりません。</li>`;
-      }
-      if (document.getElementById("optNoCombine").checked) {
-        noticeItems += `<li>他商品との同梱発送は対応しておりません。</li>`;
-      }
-      noticeItems += `<li>写真に写っているものが全てとなります。状態をご確認のうえご入札ください。</li>`;
+  let noticeItems = "";
+  if (document.getElementById("optNcnr").checked) {
+    noticeItems += `<li>中古品（または個人出品）のため、<b>ノークレーム・ノーリターン</b>でお願いいたします。</li>`;
+  }
+  if (document.getElementById("optNoInvoice").checked) {
+    noticeItems += `<li>領収書の発行は行っておりません。</li>`;
+  }
+  if (document.getElementById("optNoCombine").checked) {
+    noticeItems += `<li>他商品との同梱発送は対応しておりません。</li>`;
+  }
+  noticeItems += `<li>写真に写っているものが全てとなります。状態をご確認のうえご入札ください。</li>`;
 
-      const tableSection = specRows
-        ? `<h3 style="font-size:15px;border-left:4px solid #ffcc00;padding-left:8px;margin:16px 0 8px;">商品情報・スペック</h3>
-<table style="width:100%;border-collapse:collapse;font-size:14px;">${specRows}</table>`
-        : "";
+  const specSection = specText
+    ? `<p><b>■ 商品情報・スペック</b><br>${specText}</p>`
+    : "";
 
-      const commentSection = condition.trim()
-        ? `<h3 style="font-size:15px;border-left:4px solid #ffcc00;padding-left:8px;margin:16px 0 8px;">状態・コメント</h3>
-<div style="font-size:14px;line-height:1.6;padding:8px 4px;">${esc(condition).replace(/\n/g, "<br>")}</div>`
-        : "";
+  const commentSection = condition.trim()
+    ? `<p><b>■ 状態・コメント</b><br>${esc(condition).replace(/\n/g, "<br>")}</p>`
+    : "";
 
-      return `<div style="max-width:700px;margin:0 auto;font-family:sans-serif;color:#333;border:1px solid #ddd;border-radius:6px;overflow:hidden;">
-  <div style="background:#333;color:#fff;padding:12px 16px;font-size:17px;font-weight:bold;">${esc(title)}</div>
-  <div style="padding:16px;">
-    ${tableSection}
-    ${commentSection}
-    <h3 style="font-size:15px;border-left:4px solid #e53935;padding-left:8px;margin:16px 0 8px;">注意事項</h3>
-    <ul style="font-size:13px;line-height:1.7;padding-left:20px;margin:0;">
-      ${noticeItems}
-    </ul>
-  </div>
+  return `<div>
+  <p><b>【${esc(title)}】</b></p>
+  <hr>
+  ${specSection}
+  ${commentSection}
+  <p><b>■ 注意事項</b></p>
+  <ul>
+    ${noticeItems}
+  </ul>
 </div>`;
-    }
+}
 
     function updateOutput() {
       const html = generateHtml();

@@ -7,25 +7,37 @@
   <style>
     body { font-family: "Hiragino Kaku Gothic ProN", "Meiryo", sans-serif; background: #f4f6f9; color: #333; margin: 0; padding: 20px; }
     .container { max-width: 1100px; margin: 0 auto; display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+    .history-wrap { max-width: 1100px; margin: 20px auto 0; }
     @media (max-width: 800px) { .container { grid-template-columns: 1fr; } }
     .card { background: #fff; padding: 20px; border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
     h1 { text-align: center; font-size: 1.5rem; margin-bottom: 20px; color: #1a202c; }
-    h2 { font-size: 1.1rem; margin-top: 0; border-bottom: 2px solid #ffcc00; padding-bottom: 6px; }
+    h2 { font-size: 1.1rem; margin-top: 0; border-bottom: 2px solid #ffcc00; padding-bottom: 6px; display: flex; justify-content: space-between; align-items: center; }
     label { display: block; font-size: 0.9rem; font-weight: bold; margin-top: 12px; margin-bottom: 4px; }
     input[type="text"], textarea, select { width: 100%; padding: 8px 10px; border: 1px solid #ccc; border-radius: 6px; box-sizing: border-box; font-size: 0.95rem; }
     textarea { resize: vertical; min-height: 70px; }
     .checkbox-group { margin-top: 12px; background: #fff8e1; padding: 10px; border-radius: 6px; border: 1px solid #ffe082; }
     .checkbox-group label { display: flex; align-items: center; gap: 8px; margin: 6px 0; font-weight: normal; cursor: pointer; }
     .btn-area { display: flex; gap: 10px; margin-top: 16px; flex-wrap: wrap; }
-    button { flex: 1; padding: 10px 14px; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; font-size: 0.95rem; }
+    button { padding: 10px 14px; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; font-size: 0.95rem; }
+    .btn-area button { flex: 1; }
     .btn-copy { background: #0070f3; color: #fff; }
     .btn-save { background: #0f9d58; color: #fff; }
+    .btn-reload { background: #555; color: #fff; font-size: 0.85rem; padding: 6px 12px; }
     .btn-copy:hover { background: #005bb5; }
     .btn-save:hover { background: #0b8043; }
+    .btn-reload:hover { background: #333; }
     .preview-box { border: 1px solid #ddd; padding: 15px; border-radius: 6px; background: #fff; min-height: 280px; }
     #htmlOutput { font-family: monospace; font-size: 0.85rem; height: 180px; margin-top: 10px; background: #f8f9fa; }
     .status { font-size: 0.85rem; margin-top: 8px; color: #0f9d58; font-weight: bold; min-height: 1.2em; }
     .hidden { display: none; }
+    .history-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; margin-top: 12px; }
+    .history-item { border: 1px solid #ddd; border-radius: 8px; padding: 12px; cursor: pointer; background: #fafafa; transition: 0.15s; }
+    .history-item:hover { border-color: #0070f3; background: #f0f7ff; }
+    .history-meta { font-size: 0.78rem; color: #666; margin-bottom: 4px; display: flex; justify-content: space-between; }
+    .badge { background: #ffcc00; color: #222; padding: 2px 6px; border-radius: 4px; font-weight: bold; font-size: 0.75rem; }
+    .history-title { font-weight: bold; font-size: 0.95rem; color: #1a202c; margin: 4px 0; }
+    .history-price { font-size: 0.85rem; color: #0f9d58; }
+    .empty-msg { color: #666; font-size: 0.9rem; margin: 10px 0; }
   </style>
 </head>
 <body>
@@ -107,9 +119,57 @@
     </div>
   </div>
 
+  <!-- 下部：履歴一覧 -->
+  <div class="history-wrap">
+    <div class="card">
+      <h2>
+        <span>3. 過去の出品履歴（クリックで入力欄に復元）</span>
+        <button class="btn-reload" onclick="loadHistory()">履歴を更新</button>
+      </h2>
+      <div id="historyStatus" class="empty-msg">読み込み中...</div>
+      <div id="historyList" class="history-list"></div>
+    </div>
+  </div>
+
   <script>
-    // https://script.google.com/macros/s/AKfycbxUhhj1tJ2m_9qOFOmKl7UtnhBkqdOVZQZgvmGWBO69lkih5Sn8MSxAJBwrRPrsLZ5g/exec
     const GAS_URL = "https://script.google.com/macros/s/AKfycbxUhhj1tJ2m_9qOFOmKl7UtnhBkqdOVZQZgvmGWBO69lkih5Sn8MSxAJBwrRPrsLZ5g/exec";
+
+    const FIELD_IDS = [
+      "category", "title", "price",
+      "pcMaker", "pcOs", "pcCpu", "pcMemory", "pcStorage", "pcScreen", "pcAcc",
+      "gameCondition", "gameCode", "gameAcc", "condition"
+    ];
+    const CHECK_IDS = ["optNcnr", "optNoInvoice", "optNoCombine"];
+
+    let historyCache = [];
+
+    function getFormState() {
+      const state = {};
+      FIELD_IDS.forEach(id => state[id] = document.getElementById(id).value);
+      CHECK_IDS.forEach(id => state[id] = document.getElementById(id).checked);
+      return state;
+    }
+
+    function applyFormState(item) {
+      if (item.formState) {
+        const s = item.formState;
+        FIELD_IDS.forEach(id => {
+          if (s[id] !== undefined) document.getElementById(id).value = s[id];
+        });
+        CHECK_IDS.forEach(id => {
+          if (s[id] !== undefined) document.getElementById(id).checked = s[id];
+        });
+        toggleFields();
+        showStatus(`「${item.title || "履歴"}」を入力欄に復元しました！`);
+      } else {
+        document.getElementById("category").value = item.category || "その他";
+        document.getElementById("title").value = item.title || "";
+        document.getElementById("price").value = item.price || "";
+        toggleFields();
+        showStatus(`「${item.title || "履歴"}」の基本項目を復元しました（旧形式データ）`);
+      }
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
 
     function toggleFields() {
       const cat = document.getElementById("category").value;
@@ -130,11 +190,11 @@
     }
 
     function esc(str) {
-      return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+      return String(str).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
     }
 
     function rowHtml(label, value) {
-      if (!value.trim()) return "";
+      if (!value || !value.trim()) return "";
       return `<tr><th style="width:30%;background:#f0f4f8;padding:8px;border:1px solid #ccc;text-align:left;">${esc(label)}</th><td style="padding:8px;border:1px solid #ccc;">${esc(value).replace(/\n/g, "<br>")}</td></tr>`;
     }
 
@@ -211,15 +271,12 @@
     }
 
     function saveToSheet() {
-      if (!GAS_URL || GAS_URL.includes("ここにGAS")) {
-        showStatus("先にindex.html内のGAS_URLを設定してください", true);
-        return;
-      }
       const payload = {
         category: document.getElementById("category").value,
         title: document.getElementById("title").value,
         price: document.getElementById("price").value,
-        html: document.getElementById("htmlOutput").value
+        html: document.getElementById("htmlOutput").value,
+        formState: getFormState()
       };
       showStatus("スプレッドシートに送信中...");
       fetch(GAS_URL, {
@@ -230,10 +287,42 @@
       })
       .then(() => {
         showStatus("スプレッドシートに履歴を保存しました！");
+        setTimeout(loadHistory, 1200);
       })
       .catch(() => {
         showStatus("送信に失敗しました。URLを確認してください。", true);
       });
+    }
+
+    function loadHistory() {
+      const statusEl = document.getElementById("historyStatus");
+      const listEl = document.getElementById("historyList");
+
+      statusEl.textContent = "履歴を読み込み中...";
+      fetch(GAS_URL)
+        .then(res => res.json())
+        .then(data => {
+          if (data.status !== "ok" || !data.items || data.items.length === 0) {
+            statusEl.textContent = "まだ保存された履歴がありません。";
+            listEl.innerHTML = "";
+            return;
+          }
+          historyCache = data.items;
+          statusEl.textContent = `${data.items.length}件の履歴が見つかりました。`;
+          listEl.innerHTML = data.items.map((item, i) => `
+            <div class="history-item" onclick="applyFormState(historyCache[${i}])">
+              <div class="history-meta">
+                <span class="badge">${esc(item.category || "未分類")}</span>
+                <span>${esc(item.date)}</span>
+              </div>
+              <div class="history-title">${esc(item.title || "（無題）")}</div>
+              <div class="history-price">${esc(item.price || "")}</div>
+            </div>
+          `).join("");
+        })
+        .catch(() => {
+          statusEl.textContent = "履歴の読み込みに失敗しました。GASのデプロイ設定（全員アクセス可・新バージョン）を確認してください。";
+        });
     }
 
     function showStatus(msg, isError = false) {
@@ -244,6 +333,7 @@
 
     // 初期表示
     toggleFields();
+    loadHistory();
   </script>
 </body>
 </html>
